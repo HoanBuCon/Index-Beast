@@ -110,3 +110,4 @@ Không ghi secret (token, mật khẩu, key) vào tài liệu bàn giao.
 | 2026-11-02 | TV1 (Hoanbucon) | [Bỏ qua thư mục .claude/ trong Git](2026-11-02_s3-tv1_gitignore-claude.md) |
 | 2026-11-02 | TV1 (Hoanbucon) | [Script chạy pipeline dữ liệu: crawl, clean, chunk, load, index](2026-11-02_s3-tv1_script-pipeline-du-lieu.md) |
 | 2026-11-02 | TV1 (Hoanbucon) | [Căn trái chữ menu sidebar web](2026-11-02_s3-tv1_can-trai-menu-sidebar.md) |
+| 2026-11-02 | TV1 (Hoanbucon) | [Rà soát cách chia section và chunk trên 4.164 trang](2026-11-02_s3-tv1_ra-soat-section-chunk.md) |
