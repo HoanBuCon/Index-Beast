@@ -265,6 +265,7 @@ Không ghi secret (token, mật khẩu, key) vào tài liệu bàn giao.
 | 2026-11-02 | TV1 (Hoanbucon) | [Căn trái chữ menu sidebar web](2026-11-02_s3-tv1_can-trai-menu-sidebar.md) |
 | 2026-11-02 | TV1 (Hoanbucon) | [Sửa câu chào và câu hỏi danh tính bị từ chối khi bật rewrite](2026-11-02_s3-tv1_sua-chao-hoi-khi-bat-rewrite.md) |
 | 2026-11-02 | TV1 (Hoanbucon) | [Thử lại khi LLM trích dẫn sai giao thức và sửa thông báo 502 trên web](2026-11-02_s3-tv1_thu-lai-loi-trich-dan.md) |
+| 2026-11-02 | TV1 (Hoanbucon) | [Rà soát cách chia section và chunk trên 4.164 trang](2026-11-02_s3-tv1_ra-soat-section-chunk.md) |
 | 2026-11-08 | TV1 (Hoanbucon) | [Cập nhật SRS và TechStack theo công nghệ, pipeline cuối Sprint 3](2026-11-08_s3-tv1_cap-nhat-srs-techstack.md) |
 | 2026-11-08 | TV1 (Hoanbucon) | [Staging trên VPS: compose, Caddy bảo vệ, script cài đặt, deploy và đo tài nguyên](2026-11-08_s3-tv1_staging-vps.md) |
 | 2026-11-08 | TV1 (Hoanbucon) | [Lưu trace và số đo từng câu trả lời vào PostgreSQL, endpoint xem trace](2026-11-08_s3-tv1_trace-rag-postgres-va-admin.md) |
@@ -273,7 +274,6 @@ Không ghi secret (token, mật khẩu, key) vào tài liệu bàn giao.
 | 2026-11-08 | TV1 (Hoanbucon) | [Sửa `make migrate`, `test`, `lint`, `format`, `openapi` khi chưa kích hoạt venv](2026-11-08_s3-tv1_make-dung-python-venv.md) |
 | 2026-11-08 | TV1 (Hoanbucon) | [`/admin/stats` và xem trace từ giao diện web](2026-11-08_s3-tv1_admin-stats-va-xem-trace-tren-web.md) |
 | 2026-11-08 | TV1 (Hoanbucon) | [Sửa 3 lỗi tìm thấy ở lần review thứ hai phần Sprint 3 của TV1](2026-11-08_s3-tv1_sua-loi-review-lan-2.md) |
-| 2026-11-02 | TV1 (Hoanbucon) | [Rà soát cách chia section và chunk trên 4.164 trang](2026-11-02_s3-tv1_ra-soat-section-chunk.md) |
 | 2026-11-09 | TV1 (Hoanbucon) | [Báo cáo bàn giao Sprint 3](2026-11-09_s3-tv1_bao-cao-ban-giao-sprint-3.md) |
 | 2026-11-13 | TV1 (Quỷ Tháng 5 Khóc) | [Sprint 4: đề xuất điều chỉnh kế hoạch và ADR-005 đăng nhập](../proposals/2026-11-13_s4-tv1-de-xuat-dieu-chinh-ke-hoach.md) |
 - [TV4 · Câu hỏi động và hai nút trong bảng bổ sung (14/11/2026)](2026-11-14_s4-tv4_cau-hoi-va-hai-nut-bo-sung.md)
