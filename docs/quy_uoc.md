@@ -110,6 +110,7 @@ Scope có thể bỏ khi không cần. Dùng `!` hoặc footer `BREAKING CHANGE:
 - PR đúng nhánh đích, có mã/link tác vụ và mô tả kiểm chứng được.
 - Không có conflict; nhánh công việc được rebase và kiểm tra lại khi nhánh nền thay đổi.
 - Các kiểm tra CI bắt buộc đạt; thay đổi docs phải kiểm tra link, tính nhất quán và bản sinh tự động.
+- Khi CI không chạy được (từ 22/11/2026 tài khoản GitHub bị gắn cờ, repo tạm ở GitLab không dùng CI): chạy `scripts/check-all.sh` (Git Bash trên Windows) trước khi tạo merge request và ghi kết quả vào mô tả. Bật hook để tự kiểm tra phần có thay đổi mỗi lần push: `git config core.hooksPath .githooks` (bỏ qua một lần: `git push --no-verify`).
 - Mentor đã review và approve phiên bản thay đổi mới nhất; xử lý các review conversation còn mở.
 - Feature hoàn thành khi đã tích hợp vào `develop`; lên Production là một đợt release riêng.
 - Cập nhật tài liệu và trạng thái yêu cầu liên quan.

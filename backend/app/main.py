@@ -7,6 +7,7 @@ app/api/router.py · middleware → app/middleware.py · cấu hình → core/co
 Phụ trách: TV1 · [S1] Skeleton FastAPI
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -21,6 +22,7 @@ from app.middleware import install_middleware
 from app.services.factory import build_chat_service
 from app.services.images import ImageCatalog
 from app.services.mock_chat import MockChatService
+from app.services.quota import ChatQuota
 from core.config import Settings, ensure_safe_for_environment, get_settings
 from core.logging import setup_logging
 
@@ -35,10 +37,16 @@ def create_app(settings: Settings | None = None, context: AppContext | None = No
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.image_catalog.preflight()
         ctx = context or build_context(settings)
         app.state.ctx = ctx
         if settings.chat_mode != "mock":
             app.state.chat_service = build_chat_service(ctx, image_catalog=app.state.image_catalog)
+            if hasattr(app.state.chat_service, "usage_sink"):
+                app.state.chat_service.usage_sink = ChatQuota(ctx.redis, settings).charge
+        warm = getattr(ctx.reranker, "warm", None)
+        if warm is not None:  # nạp model reranker cục bộ ở nền, API nhận request ngay (chưa nạp xong thì giữ RRF)
+            app.state.reranker_warm = asyncio.create_task(warm())
         started = {"environment": settings.environment, "resources": list(ctx.health_checks)}
         log.info("api started", extra={"data": started})
         try:
@@ -62,7 +70,7 @@ def create_app(settings: Settings | None = None, context: AppContext | None = No
     # Constructor is cheap/lazy: no artifact or image file reads during import/OpenAPI generation.
     app.state.image_catalog = ImageCatalog(settings)
     install_error_handlers(app)
-    install_middleware(app, settings, quiet_paths=[HEALTH_PATH])
+    install_middleware(app, settings, quiet_paths=[HEALTH_PATH], exempt_paths=[HEALTH_PATH])
     app.include_router(api_router)
     if not settings.is_prod:
         app.include_router(llm_test.router, prefix=API_PREFIX)

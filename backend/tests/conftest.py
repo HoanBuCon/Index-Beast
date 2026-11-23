@@ -26,7 +26,7 @@ def settings() -> Settings:
 
 @pytest.fixture(autouse=True)
 def disable_remote_tracing(monkeypatch):
-    """Offline tests must not export traces because a developer enabled tracing in their shell."""
+    """Test offline không được xuất trace chỉ vì lập trình viên bật tracing trong shell của họ."""
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
 
@@ -63,10 +63,23 @@ class FakeEngine(FakeResource):
 
 
 class FakeRedis(FakeResource):
-    """Đủ cho health check và rate-limit (pipeline().incr().expire().execute())."""
+    """Đủ cho health check và rate-limit (get, pipeline().incr().expire().execute())."""
 
     async def ping(self) -> bool:
         return await self._respond()
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> bool:
+        await self._respond()
+        self.__dict__.setdefault("store", {})[key] = value
+        return True
+
+    async def getdel(self, key: str):
+        await self._respond()
+        return self.__dict__.setdefault("store", {}).pop(key, None)
+
+    async def get(self, key: str):
+        await self._respond()
+        return self.__dict__.setdefault("counts", {}).get(key)
 
     def pipeline(self, transaction: bool = True) -> "_FakePipeline":
         self.__dict__.setdefault("counts", {})  # dataclass cha không gọi __post_init__ của lớp con
@@ -77,8 +90,10 @@ class FakeRedis(FakeResource):
 
 
 class _FakePipeline:
+    """Ghi lại lệnh rồi chạy khi execute(), trả kết quả từng lệnh như redis-py (incr/incrby: giá trị mới)."""
+
     def __init__(self, redis: FakeRedis) -> None:
-        self.redis, self.key = redis, ""
+        self.redis, self.ops = redis, []
 
     async def __aenter__(self) -> "_FakePipeline":
         return self
@@ -87,16 +102,33 @@ class _FakePipeline:
         return False
 
     def incr(self, key: str) -> "_FakePipeline":
-        self.key = key
+        return self.incrby(key, 1)
+
+    def incrby(self, key: str, amount: int) -> "_FakePipeline":
+        self.ops.append(("incrby", key, amount))
+        return self
+
+    def get(self, key: str) -> "_FakePipeline":
+        self.ops.append(("get", key, None))
         return self
 
     def expire(self, key: str, seconds: int) -> "_FakePipeline":
+        self.ops.append(("expire", key, seconds))
         return self
 
     async def execute(self) -> list:
         await self.redis._respond()
-        self.redis.counts[self.key] = self.redis.counts.get(self.key, 0) + 1
-        return [self.redis.counts[self.key], True]
+        counts, results = self.redis.counts, []
+        for op, key, value in self.ops:
+            if op == "incrby":
+                counts[key] = counts.get(key, 0) + value
+                results.append(counts[key])
+            elif op == "get":
+                results.append(counts.get(key))
+            else:
+                results.append(True)
+        self.ops = []
+        return results
 
 
 class FakeQdrant(FakeResource):

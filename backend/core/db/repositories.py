@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from core.db.models import Chunk, Conversation, Document, Feedback, IngestionJob, Message
+from core.db.models import Chunk, Conversation, Document, EvalRun, Feedback, IngestionJob, Message
 from core.ids import document_id
 
 
@@ -127,4 +127,72 @@ async def finish_job(
 
 async def list_jobs(session: AsyncSession, limit: int = 20) -> Sequence[IngestionJob]:
     query = select(IngestionJob).order_by(IngestionJob.started_at.desc()).limit(limit)
+    return (await session.execute(query)).scalars().all()
+
+
+async def recent_conversations(
+    session: AsyncSession, limit: int = 20
+) -> list[tuple[uuid.UUID, str | None, datetime, uuid.UUID | None]]:
+    """(id, câu hỏi đầu tiên, giờ tạo, id câu trả lời cuối) của các hội thoại mới nhất, cho trang admin.
+
+    Id câu trả lời cuối (None nếu chưa có) là thứ ô tra cứu trace cần; lấy bằng subquery nên không phát sinh N+1.
+    """
+    first_question = (
+        select(Message.content)
+        .where(Message.conversation_id == Conversation.id, Message.role == "user")
+        .order_by(Message.created_at)
+        .limit(1)
+        .scalar_subquery()
+    )
+    last_answer = (
+        select(Message.id)
+        .where(Message.conversation_id == Conversation.id, Message.role == "assistant")
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    query = (
+        select(Conversation.id, first_question, Conversation.created_at, last_answer)
+        .order_by(Conversation.created_at.desc())
+        .limit(limit)
+    )
+    return [tuple(row) for row in (await session.execute(query)).all()]
+
+
+async def conversations_of_user(
+    session: AsyncSession, user_id: uuid.UUID, limit: int = 50
+) -> list[tuple[uuid.UUID, str | None, datetime]]:
+    """(id, câu hỏi đầu tiên, giờ tạo) các hội thoại của người dùng, mới nhất trước."""
+    first_question = (
+        select(Message.content)
+        .where(Message.conversation_id == Conversation.id, Message.role == "user")
+        .order_by(Message.created_at)
+        .limit(1)
+        .scalar_subquery()
+    )
+    query = (
+        select(Conversation.id, first_question, Conversation.created_at)
+        .where(Conversation.user_id == user_id)
+        .order_by(Conversation.created_at.desc())
+        .limit(limit)
+    )
+    return [tuple(row) for row in (await session.execute(query)).all()]
+
+
+async def recent_feedback(session: AsyncSession, limit: int = 50) -> Sequence[Feedback]:
+    query = select(Feedback).order_by(Feedback.created_at.desc()).limit(limit)
+    return (await session.execute(query)).scalars().all()
+
+
+async def add_eval_run(
+    session: AsyncSession, *, git_sha: str | None, config: dict[str, Any], metrics: dict[str, float]
+) -> EvalRun:
+    run = EvalRun(git_sha=git_sha, config=config, metrics=metrics)
+    session.add(run)
+    await session.flush()
+    return run
+
+
+async def recent_eval_runs(session: AsyncSession, limit: int = 10) -> Sequence[EvalRun]:
+    query = select(EvalRun).order_by(EvalRun.created_at.desc()).limit(limit)
     return (await session.execute(query)).scalars().all()

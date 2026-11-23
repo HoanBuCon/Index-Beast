@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Chạy scripts/check-all.sh cho phần có file thay đổi trước khi push (thay CI khi GitHub Actions không chạy được).
+# Bật: git config core.hooksPath .githooks        Tắt: git config --unset core.hooksPath
+# Bỏ qua một lần (khẩn cấp, nhớ tự chạy lại sau): git push --no-verify
+# Chỉ sửa docs/ hay file không thuộc backend/web/bot thì không chạy gì.
+# Phụ trách: TV1 · [S5] Kiểm tra trên máy thay CI
+set -euo pipefail
+remote=${1:-origin}
+zero=0000000000000000000000000000000000000000
+changed=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # xóa nhánh trên remote: không có gì để kiểm
+  if [ "$remote_sha" = "$zero" ]; then
+    # Nhánh mới: so với develop của remote (hoặc develop ở máy nếu chưa fetch remote)
+    base=$(git merge-base "$local_sha" "refs/remotes/$remote/develop" 2>/dev/null \
+      || git merge-base "$local_sha" refs/heads/develop 2>/dev/null || true)
+  else
+    base=$remote_sha
+  fi
+  if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+    changed+=$(git diff --name-only "$base" "$local_sha")$'\n'
+  else
+    changed+=$'backend/\nweb/\nbot/\n' # không tìm được mốc so sánh: kiểm tất cả
+  fi
+done
+
+parts=()
+grep -qE '^(backend/|docs/api/openapi\.json)' <<<"$changed" && parts+=(backend)
+grep -qE '^web/' <<<"$changed" && parts+=(web)
+grep -qE '^bot/' <<<"$changed" && parts+=(bot)
+if [ ${#parts[@]} -eq 0 ]; then
+  echo "pre-push: không có thay đổi ở backend/web/bot, bỏ qua kiểm tra."
+  exit 0
+fi
+echo "pre-push: kiểm tra ${parts[*]} (bỏ qua một lần: git push --no-verify)"
+exec "$(git rev-parse --show-toplevel)/scripts/check-all.sh" "${parts[@]}"

@@ -779,6 +779,23 @@ input {
   font-size: 12px;
   line-height: 1.7;
 }
+/* Mã câu trả lời và liên kết trace: chỉ hiện khi API bật /admin/* (traceLinks). */
+.message-trace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  color: #aeb49f;
+  font-size: 12px;
+}
+.message-trace code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.message-trace a {
+  color: #d9bc78;
+}
 .searching {
   color: #d9bc78;
   font-size: 13px;
@@ -951,6 +968,32 @@ input {
 .admin-list small {
   display: block;
   color: #adb49d;
+}
+.admin-scroll {
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid #394030;
+  background: #0f130c;
+}
+.admin-scroll:focus-visible,
+.trace-json:focus-visible {
+  outline: 2px solid #d6c884;
+  outline-offset: 2px;
+}
+.admin-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-row button {
+  flex-shrink: 0;
+}
+.trace-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 8px;
 }
 .trace-form {
   display: flex;
@@ -1452,7 +1495,7 @@ input {
   flex-shrink: 0;
 }
 /* Giữ logo tại chỗ; khi đóng chỉ thu phần nội dung thành cột điều hướng. */
-.workspace.sidebar-collapsed .sidebar > :not(.sidebar-rail):not(.sidebar-admin) {
+.workspace.sidebar-collapsed .sidebar > :not(.sidebar-rail):not(.sidebar-account) {
   display: none;
 }
 .workspace .sidebar,
