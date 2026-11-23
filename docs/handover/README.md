@@ -1,5 +1,6 @@
 # Tài liệu bàn giao (`docs/handover/`)
 
+- [TV1 · Chuyển tạm sang GitLab và CI trên GitLab khi tài khoản GitHub bị gắn cờ (23/11/2026)](2026-11-23_s5-tv1_gitlab-ci.md)
 - [TV1 · Đăng nhập bằng Google (OAuth + PKCE, chỉ lưu băm `sub`) (23/11/2026)](2026-11-23_s5-tv1_dang-nhap-google.md)
 - [TV1 · Trang admin: tra cứu trace bằng id hội thoại, khung cuộn, Ctrl+A và sao chép JSON (23/11/2026)](2026-11-23_s5-tv1_admin-trace.md)
 - [TV1 · Sidebar nhóm hội thoại theo chủ sở hữu, không nhảy mục khi mở (23/11/2026)](2026-11-23_s5-tv1_sidebar-hoi-thoai.md)

@@ -1,0 +1,91 @@
+# CI trên GitLab (gitlab.com/hoanbucon/index-beast), tương đương .github/workflows/ci.yml, thêm `npm test` cho web và bot.
+# Chạy cho merge request và cho push lên main/develop; nhánh đang có merge request mở chỉ chạy một pipeline (của MR).
+# Phụ trách: TV1 · [S5] CI trên GitLab (GitHub tạm ẩn tài khoản, Actions không chạy)
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+  auto_cancel:
+    on_new_commit: interruptible
+
+default:
+  interruptible: true
+
+stages: [check]
+
+backend:
+  stage: check
+  # Bản đầy đủ (không slim) để có sẵn trình biên dịch nếu một gói phải build từ nguồn, như runner ubuntu của GitHub
+  image: python:3.11.9-bookworm
+  # Service thật cho test có marker `integration`; GitLab gọi chúng theo alias trong mạng của job
+  services:
+    - name: postgres:18.6-bookworm
+      alias: postgres
+    - name: redis:8.10.2-alpine
+      alias: redis
+    - name: qdrant/qdrant:v1.19.2
+      alias: qdrant
+  variables:
+    # Đọc bởi image postgres (tạo DB) và bởi core/config.py; mật khẩu chỉ dùng cho DB tạm của CI
+    POSTGRES_USER: indexbeast
+    POSTGRES_PASSWORD: change-me
+    POSTGRES_DB: indexbeast
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    QDRANT_HOST: qdrant
+    QDRANT_PORT: "6333"
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  cache:
+    key:
+      files: [backend/requirements.txt, backend/requirements-dev.txt]
+    paths: [.cache/pip]
+  before_script:
+    - cd backend
+    - python -m pip install pip==26.2.1
+    - pip install -r requirements-dev.txt -c constraints.txt
+  script:
+    - ruff check .
+    - ruff format --check .
+    - python -m scripts.export_openapi --check # hợp đồng OpenAPI khớp code
+    - pytest # unit tests
+    - coverage run -m pytest && coverage report # coverage module RAG lõi (>= 60%)
+    # Chờ service mở cổng (tối đa 60 s) trước integration tests
+    - python -m scripts.wait_for_services postgres:5432 redis:6379 qdrant:6333
+    - pytest -m integration
+
+.node:
+  stage: check
+  image: node:24.22.0-bookworm-slim
+  variables:
+    npm_config_cache: $CI_PROJECT_DIR/.npm
+
+web:
+  extends: .node
+  cache:
+    key:
+      files: [web/package-lock.json]
+    paths: [.npm]
+  script:
+    - cd web
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run format:check
+    - npm test
+    - npm run build
+
+bot:
+  extends: .node
+  cache:
+    key:
+      files: [bot/package-lock.json]
+    paths: [.npm]
+  script:
+    - cd bot
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npm run format:check
+    - npm test
+    - npm run typecheck
