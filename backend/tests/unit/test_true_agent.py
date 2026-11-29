@@ -324,3 +324,23 @@ async def test_agent_thinking_is_an_opt_in_and_the_forced_finish_never_thinks(th
     # DeepSeek bỏ qua temperature khi thinking; không gửi để khỏi hiểu nhầm.
     assert ("temperature" in loop) is not thinking
     assert final["tool_choice"] == "finish" and final["extra_body"]["thinking"]["type"] == "disabled"
+
+
+async def _computed(steps):
+    p = await ChatPipeline(settings(), RecordingLLM(steps), FakeRetriever()).prepare(req(), [])
+    assert p.trace["agent"]["computed"] is p.computed
+    return p.computed
+
+
+async def test_only_a_pure_calculation_marks_the_answer_as_computed():
+    calc = ("run_python", {"code": "print(230)"})
+    results = "P(90%) needs 230 kills"
+    assert await _computed([calc, finish(results=results)]) is True
+    # Không chạy run_python thành công: results tự khai không đủ.
+    assert await _computed([finish(results=results)]) is False
+    assert await _computed([("run_python", {"code": "import os"}), finish(results=results)]) is False
+    # Có chạy run_python nhưng results rỗng.
+    assert await _computed([calc, finish(results="  ")]) is False
+    # Agent chọn evidence: câu trả lời vẫn phải trích dẫn.
+    search = ("search_corpus", {"query": "Ranni identity"})
+    assert await _computed([search, calc, finish(results=results, evidence_ids=["1"])]) is False

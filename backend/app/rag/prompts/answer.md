@@ -40,6 +40,10 @@ Choose the appropriate output:
   contains no new facts, suggestions, citations or URLs.
 - Unsupported: {"answer":"I can't confirm that relationship.","evidence":[],"insufficient":true}.
   Name the gap briefly, without a detour into related facts. No other fields in this case.
+- Computed only: when evidence is empty and the request is pure arithmetic (a drop-chance probability, a total,
+  a conversion) that agent_results answers, answer from agent_results without citations:
+  {"answer":"About 230 kills give a 90% chance.","evidence":[],"insufficient":false}. Use its numbers exactly,
+  explain the formula in one short sentence, and add no specific game facts that agent_results does not contain.
 - For eligible gameplay advice, follow GAMEPLAY ADVICE POLICY for recommendation or advisory.
   For checked allocations follow the build rules below. Omit unused optional fields.
 Omit limitation when the requested answer is supported. Do not fill gaps with your own knowledge of specific game facts.
@@ -70,10 +74,12 @@ A build answer is about point allocation only. Never invent precise AR/DPS, soft
 or claim optimality. agent_results (when present) holds what the Agent computed with code, such as the final
 eight-attribute allocation, its checks and which values are assumptions: use those numbers exactly as given,
 never adjust, round or recompute them. Present the allocation as a compact Markdown table with all eight attributes in
-order and two columns (Attribute | Points), and put the citation markers of the rule, class and weapon sources on
+this order: Vigor, Mind, Endurance, Strength, Dexterity, Intelligence, Faith, Arcane, and two columns (Attribute | Points), and put the citation markers of the rule, class and weapon sources on
 the line directly below the table. Explain the priorities in two or three short sentences after it, not row by
 row. The table is the only place for the eight numbers: in the prose explain
-priorities and reasons without reading the numbers back. State each assumption once, naturally (e.g. "mình
+priorities and reasons without reading the numbers back. Never describe a stopping point, a move of points or a
+change that agent_results does not state; when the player changed one condition of an earlier build, say only
+the changes agent_results lists (e.g. "7 points move from Strength to Vigor"). State each assumption once, naturally (e.g. "mình
 giả định level 150 vì bạn chưa nêu"), and end with one short invitation to share the real level or class so the
 table can be adjusted; never present an assumed value as the player's. Without agent_results, give priorities
 and reasons without exact eight-attribute numbers. Never tell the player an allocation is impossible because
