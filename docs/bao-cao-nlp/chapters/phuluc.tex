@@ -9,7 +9,7 @@
 \section{Tổ chức mã nguồn}
 \label{app:source}
 
-Bảng~\ref{tab:source_tree} mô tả các thư mục chính của kho mã nguồn và thành viên phụ trách. Trong quá trình tìm hiểu mã nguồn để viết báo cáo, nhóm dùng công cụ GitNexus để lập bản đồ tri thức của kho mã (khoảng 8.700 nút và 17.600 cạnh gồm hàm, lớp, tệp và quan hệ gọi), giúp tra nhanh nơi gọi và nơi được gọi của các hàm như \code{run\_agent} hay \code{ChatService}.
+Bảng~\ref{tab:source_tree} mô tả các thư mục chính của kho mã nguồn và thành viên phụ trách. Trong quá trình tìm hiểu mã nguồn để viết báo cáo, nhóm dùng công cụ GitNexus để lập bản đồ tri thức của kho mã (khoảng 8.700 nút và 17.600 cạnh gồm hàm, lớp, tệp và quan hệ gọi), giúp tra nhanh nơi gọi và nơi được gọi của từng hàm, ví dụ hàm chạy vòng lặp Agent hay dịch vụ hỏi đáp.
 
 \begin{table}[H]
     \centering
@@ -20,10 +20,10 @@ Bảng~\ref{tab:source_tree} mô tả các thư mục chính của kho mã ngu�
         \toprule
         \textbf{Thư mục} & \textbf{Vai trò} & \textbf{Phụ trách} \\
         \midrule
-        \code{backend/core/} & Dùng chung: cấu hình, cơ sở dữ liệu, Qdrant, bộ mã hóa, xử lý văn bản, chính sách corpus & TV1, TV2, TV3 \\ \hline
+        \code{backend/core/} & Dùng chung: cấu hình, cơ sở dữ liệu, Qdrant, encoder, xử lý văn bản, chính sách corpus & TV1, TV2, TV3 \\ \hline
         \nolinkurl{backend/app/api/} & Route, lược đồ, xác thực, giới hạn tần suất, hạn mức & TV1 \\ \hline
         \nolinkurl{backend/app/services/} & Dịch vụ hỏi đáp, bộ nhớ, ảnh, xác thực & TV1, TV3 \\ \hline
-        \nolinkurl{backend/app/rag/} & Đồ thị LangGraph, vòng lặp Agent, truy xuất, xếp hạng lại, bộ sinh, kiểm tra, sandbox, prompt & TV3 \\ \hline
+        \nolinkurl{backend/app/rag/} & Đồ thị LangGraph, vòng lặp Agent, truy xuất, reranker, generator, bộ kiểm tra, sandbox, prompt & TV3 \\ \hline
         \nolinkurl{backend/app/adapters/} & DeepSeek, Tavily, Redis & TV1, TV3 \\ \hline
         \nolinkurl{backend/ingest/} & Pipeline ngoại tuyến: crawl, filter, transform, chunk, index, update & TV2, TV3 \\ \hline
         \code{backend/eval/} & Bộ câu hỏi, rubric, đo truy xuất, tổng hợp điểm & TV2, TV3 \\ \hline
@@ -42,7 +42,8 @@ Bảng~\ref{tab:source_tree} mô tả các thư mục chính của kho mã ngu�
 
 Đoạn mã~\ref{lst:execute} trích phần thực thi công cụ (rút gọn), cho thấy cách máy chủ kiểm tra lời gọi và trả lỗi về cho Agent.
 
-\begin{lstlisting}[language=Python, caption={Thực thi công cụ (rút gọn từ true\_agent.py)}, label={lst:execute}]
+\needspace{16\baselineskip}
+\begin{lstlisting}[language=Python, caption={Thực thi công cụ trong vòng lặp Agent (rút gọn)}, label={lst:execute}]
 async def execute(name: str, raw: dict):
     if (name not in TOOLS or (name == "search_web" and not web)
             or (name == "ask_user" and not can_ask) or (forced and name != "finish")):
@@ -69,9 +70,10 @@ async def execute(name: str, raw: dict):
 
 \subsection{Mã đoạn trích do máy chủ cấp}
 
-Đoạn mã~\ref{lst:evidence_units} cắt một nguồn thành các đoạn trích có mã, dùng cho cả \code{open\_evidence} lẫn bước sinh.
+Đoạn mã~\ref{lst:evidence_units} cắt một nguồn thành các đoạn trích có mã, dùng cho cả công cụ mở bằng chứng lẫn bước sinh.
 
-\begin{lstlisting}[language=Python, caption={Sinh mã đoạn trích (evidence.py)}, label={lst:evidence_units}]
+\needspace{12\baselineskip}
+\begin{lstlisting}[language=Python, caption={Sinh mã đoạn trích}, label={lst:evidence_units}]
 def evidence_units(text: str) -> dict[str, str]:
     if 8 <= len(text) <= 2000:
         return {"q0": text}
@@ -90,9 +92,10 @@ def evidence_units(text: str) -> dict[str, str]:
     return units
 \end{lstlisting}
 
+\needspace{13\baselineskip}
 \subsection{Kiểm tra tĩnh của sandbox}
 
-\begin{lstlisting}[language=Python, caption={Kiểm tra tĩnh mã Python của Agent (rút gọn từ python\_sandbox.py)}, label={lst:check_code}]
+\begin{lstlisting}[language=Python, caption={Kiểm tra tĩnh mã Python của Agent (rút gọn)}, label={lst:check_code}]
 def check_code(code: str) -> None:
     if len(code) > MAX_CODE_CHARS:
         raise SandboxError(f"Code is longer than {MAX_CODE_CHARS} characters")
@@ -123,13 +126,13 @@ def check_code(code: str) -> None:
         \code{RAG\_PREFETCH} / \code{RAG\_TOP\_K} / \nolinkurl{RAG_CONTEXT_CHARS} & 30 / 5 / 12.000 \\ \hline
         \nolinkurl{RAG_RERANKER_PROVIDER}, \nolinkurl{.._LOCAL_MODEL} & \code{local}, \nolinkurl{Xenova/ms-marco-MiniLM-L-12-v2} \\ \hline
         \nolinkurl{RAG_RERANKER_LOCAL_MAX_CANDIDATES} / \code{..\_MAX\_CHARS} / timeout & 20 / 600 / 3 giây \\ \hline
-        \nolinkurl{RAG_THINKING_ENABLED} & Mặc định tắt; nếu bật, bước sinh chỉ suy nghĩ khi Agent đặt \code{needs\_reasoning} \\ \hline
+        \nolinkurl{RAG_THINKING_ENABLED} & Mặc định tắt; nếu bật, bước sinh chỉ bật thinking khi Agent đặt \code{needs\_reasoning} \\ \hline
         \nolinkurl{CHAT_AGENT_MAX_CALLS} / \nolinkurl{CHAT_COVERAGE_MAX_CALLS} & 6 / 12 lượt gọi mô hình (12 khi web tự động) \\ \hline
         \nolinkurl{CHAT_AGENT_TIMEOUT_SECONDS} & 12 giây mỗi lượt gọi mô hình \\ \hline
         \nolinkurl{CHAT_TIMEOUT_SECONDS} / \nolinkurl{CHAT_STREAM_TIMEOUT_SECONDS} / \nolinkurl{CHAT_PREPARE_TIMEOUT_SECONDS} & 45 (JSON, bot) / 90 (SSE, web) / 25 giây \\ \hline
         \nolinkurl{CHAT_CLARIFICATION_MAX_ROUNDS} & 3 lượt hỏi lại \\ \hline
         \nolinkurl{CHAT_HISTORY_MESSAGES} / \nolinkurl{CHAT_HISTORY_CHARS} & 8 tin nhắn / 8.000 ký tự \\ \hline
-        \nolinkurl{CHAT_MEMORY_CANDIDATES} & 6 ký ức ứng viên \\ \hline
+        \nolinkurl{CHAT_MEMORY_CANDIDATES} & 6 memory ứng viên \\ \hline
         \nolinkurl{WEB_SEARCH_MODE} / \nolinkurl{.._MAX_RESULTS} / timeout & \code{auto} / 3 / 8 giây \\ \hline
         \nolinkurl{RATE_LIMIT_PER_MINUTE} / \nolinkurl{.._GUILD_PER_MINUTE} & 10 / 30 \\ \hline
         Hạn mức ngày: khách / tài khoản / trần chung & 5 câu, 100.000 token / 30 câu, 500.000 token / 5.000.000 token \\
@@ -144,6 +147,7 @@ def check_code(code: str) -> None:
 
 Git, Python 3.11.9, Node.js 24 LTS, Docker có Compose v2; khóa API DeepSeek (bắt buộc để chạy chế độ RAG) và Tavily (tùy chọn, để tìm web). Mọi cấu hình nằm trong một tệp \code{.env} ở gốc kho mã, sao chép từ \code{.env.example}.
 
+\needspace{11\baselineskip}
 \subsection{Chạy môi trường phát triển}
 
 \begin{lstlisting}[language=bash, caption={Cài đặt và chạy môi trường phát triển}, label={lst:dev}]
@@ -159,6 +163,7 @@ make migrate    # tao bang PostgreSQL (alembic upgrade head)
 
 Mặc định API chạy ở \nolinkurl{http://127.0.0.1:18000} và web ở \nolinkurl{http://localhost:15173}. Chế độ \code{CHAT\_MODE=mock} cho dữ liệu giả để thử giao diện; đặt \code{CHAT\_MODE=rag} sau khi đã nạp kho tri thức.
 
+\needspace{10\baselineskip}
 \subsection{Nạp kho tri thức}
 
 \begin{lstlisting}[language=bash, caption={Các lệnh của pipeline dữ liệu (chạy trong backend/)}, label={lst:ingest}]
@@ -172,6 +177,7 @@ python -m ingest update                         # cap nhat tang dan
 
 Bỏ \code{--dry-run} để ghi thật vào Qdrant. Lệnh lập chỉ mục chạy suy luận E5 trên CPU và có thể tải mô hình nếu bộ đệm chưa có.
 
+\needspace{14\baselineskip}
 \subsection{Tái lập đánh giá}
 
 \begin{lstlisting}[language=bash, caption={Tái lập đánh giá truy xuất và đánh giá đầu cuối (chạy trong backend/)}, label={lst:eval}]
