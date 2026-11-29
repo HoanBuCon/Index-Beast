@@ -3,7 +3,8 @@
 Model đọc text web và corpus không tin cậy, nên code của nó được coi là có hại:
 1. Kiểm tĩnh: chỉ nhận một tập con Python dùng để tính toán (literal, tên, số học, so sánh,
    if/for/while, comprehension, hàm, list/dict/set/tuple, f-string, gọi method trên giá trị). Không import,
-   không thuộc tính hay tên bắt đầu bằng "_", không exec/eval/open/compile/globals/getattr và tương tự, không class,
+   không thuộc tính hay tên bắt đầu bằng "_" (trừ đúng tên "_"), có sẵn module `math` không cần import,
+   không exec/eval/open/compile/globals/getattr và tương tự, không class,
    with, try, global hay async.
 2. Chạy trong một tiến trình Python riêng, cô lập (`-I`, không site, môi trường rỗng) với builtins bị giới hạn,
    timeout theo thời gian thực và output có giới hạn.
@@ -60,7 +61,9 @@ class Bounded:
     def flush(self):
         sys.__stdout__.flush()
 
+import math
 safe = {name: getattr(builtins, name) for name in json.loads(sys.argv[1])}
+safe["math"] = math  # Có sẵn, không cần import: log, ceil, comb… (thuộc tính "_" vẫn bị kiểm tĩnh chặn).
 code = sys.stdin.read()
 sys.stdout = Bounded(int(sys.argv[2]))
 try:
@@ -89,16 +92,19 @@ def check_code(code: str) -> None:
     except SyntaxError as exc:
         raise SandboxError(f"SyntaxError: {exc.msg} (line {exc.lineno})") from None
     for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            raise SandboxError("Import is not allowed; math is already available without import")
         if not isinstance(node, ALLOWED_NODES):
             raise SandboxError(f"{type(node).__name__} is not allowed; use plain calculations only")
         if isinstance(node, ast.FunctionDef) and node.decorator_list:
             raise SandboxError("Decorators are not allowed")
         name = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else None
-        if name is not None and (name.startswith("_") or name in FORBIDDEN_NAMES):
+        # Riêng tên "_" (biến bỏ đi trong vòng lặp) được phép; mọi tên/thuộc tính khác bắt đầu bằng "_" vẫn bị chặn.
+        if name is not None and name != "_" and (name.startswith("_") or name in FORBIDDEN_NAMES):
             raise SandboxError(f"'{name}' is not allowed")
         if isinstance(node, ast.FunctionDef) and (node.name.startswith("_") or node.name in FORBIDDEN_NAMES):
             raise SandboxError(f"Function name '{node.name}' is not allowed")
-        if isinstance(node, ast.arg) and node.arg.startswith("_"):
+        if isinstance(node, ast.arg) and node.arg != "_" and node.arg.startswith("_"):
             raise SandboxError(f"Argument name '{node.arg}' is not allowed")
 
 
