@@ -73,8 +73,8 @@ class PythonArgs(_Args):
     code: str = Field(
         min_length=1,
         max_length=4000,
-        description="A short Python calculation; print() what you need. No imports, files, network or names "
-        "starting with an underscore.",
+        description="A short Python calculation; print() what you need. math is available without import. No "
+        "imports, files, network or names starting with an underscore (a bare _ is fine).",
     )
 
 
@@ -604,6 +604,11 @@ async def run_agent(pipe, state: dict) -> dict:
         found = gathered()
         trace["evidence_selection"] = {"method": "model", "ids": chosen}
         state["agent_results"] = args.results if args else ""
+        # Chỉ câu thuần tính toán: có run_python chạy thành công và Agent không chọn evidence nào. Câu build luôn có
+        # results nhưng cũng có evidence, nên vẫn phải trích dẫn (phản biện 29/11).
+        python_ok = any(s["tool"] == "run_python" and s["status"] == "ok" for s in trace["agent"]["steps"])
+        p.computed = bool(state["agent_results"].strip()) and python_ok and not chosen
+        trace["agent"]["computed"] = p.computed
         if not found and local_failed and not local_ok and not p.gameplay_advice:
             # Chính corpus không dùng được: lỗi dịch vụ, không phải câu trả lời rỗng "không có thông tin".
             raise UnavailableError("Kho tri thức chưa sẵn sàng.")

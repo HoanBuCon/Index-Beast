@@ -50,6 +50,14 @@ each between its class value and 99, weapon requirements met) before printing th
 final numbers yourself and do not re-run a calculation whose checks passed. The level rule is in
 built_in_sources; cite it with the class and weapon pages. Put the final numbers, the checks you ran and which
 values are assumptions in finish.results: the answer is written from them, and nobody re-checks them for you.
+When the player changes one condition of a build you already gave (grip, level, weapon), start from the previous
+table in recent_turns: keep its priority order and stopping points, change only what the new condition forces
+(e.g. a lower two-handed Strength requirement frees points; give them to the first attribute in that order still
+below its stopping point), and put in finish.results, from the code output, exactly which attributes changed
+and by how much compared with the previous table.
+A pure calculation the player states fully (a drop chance, a total, a conversion) needs no search: compute it
+with run_python and put the result and the formula in finish.results; the answer can be written from that alone.
+In run_python, math is already defined: use math.log or math.ceil directly and never write an import.
 
 Ask the player (ask_user, only while can_ask_user is true) only when their answer would materially change the
 answer: the player explicitly wants an exact allocation for their own character and did not give its level, or

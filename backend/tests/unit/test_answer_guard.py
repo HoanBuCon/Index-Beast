@@ -5,7 +5,8 @@ from contextlib import aclosing
 import pytest
 
 from app.rag.gameplay_knowledge import LEVEL_RULE_ID, level_rule
-from app.rag.generator import Prepared, validate_answer
+from app.rag.generator import RETRYABLE_REASONS, Prepared, validate_answer
+from core.errors import UpstreamError
 from tests.unit.test_live_chat import hit
 
 
@@ -53,3 +54,48 @@ async def test_every_answer_is_held_and_the_guard_rewrites_an_internal_field_nam
     # Hiện một lần, sau khi kiểm: không có gì đã hiện bị cắt hay bị thay bằng lỗi về sau.
     assert frames[-1][0] == "done" and len(tokens) == 1
     assert "player_profile" not in tokens[0] and tokens[0].startswith(llm.data["answer"])
+
+
+def test_a_pure_calculation_is_answered_from_agent_results_without_sources():
+    p = Prepared("rag", "vi", [], computed=True)
+    out = validate_answer(
+        p, {"answer": "Khoảng 230 lần.", "evidence": [], "insufficient": False, "limitation": "Giả định 1%."}
+    )
+    assert out.answer == "Khoảng 230 lần.\n\nGiả định 1%." and not out.sources and not out.grounded
+    assert p.trace["answer_basis"] == "computation"
+
+
+def test_the_same_answer_without_a_computation_still_needs_a_citation():
+    p = Prepared("rag", "vi", [])
+    with pytest.raises(UpstreamError):
+        validate_answer(p, {"answer": "Khoảng 230 lần.", "evidence": [], "insufficient": False})
+    assert p.trace["validation_failure"] == "citation_evidence_indices"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"answer": "Xem https://eldenring.fandom.com/wiki/X"},
+        {"answer": "  "},
+        {"recommendation": "Hãy farm thêm."},
+        {"limitation": "Xem https://example.com"},
+        {"limitation": "Theo nguồn [1]."},
+    ],
+)
+def test_a_computed_answer_refuses_urls_recommendations_and_citations(extra):
+    p = Prepared("rag", "vi", [], computed=True)
+    with pytest.raises(UpstreamError):
+        validate_answer(p, {"answer": "Khoảng 230 lần.", "evidence": [], "insufficient": False, **extra})
+    # URL trong answer bị chặn sớm hơn (model_url); các trường hợp còn lại do nhánh computed.
+    assert p.trace["validation_failure"] in {"invalid_computation_answer", "model_url"}
+
+
+def test_a_computed_answer_with_retrieved_hits_still_needs_a_citation():
+    p = Prepared("rag", "vi", [], hits=[hit()], computed=True)
+    with pytest.raises(UpstreamError):
+        validate_answer(p, {"answer": "Khoảng 230 lần.", "evidence": [], "insufficient": False})
+    assert p.trace["validation_failure"] == "citation_evidence_indices"
+
+
+def test_an_invalid_computed_answer_is_retried_like_other_format_failures():
+    assert "invalid_computation_answer" in RETRYABLE_REASONS

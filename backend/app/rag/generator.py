@@ -116,6 +116,9 @@ class Prepared:
     # Agent khai báo câu trả lời cần cân nhắc (nguồn mâu thuẫn, nhiều bước, nhiều tiêu chí); chỉ khi đó bước viết
     # mới bật thinking, và chỉ khi cấu hình cho phép (23/11).
     reasoning: bool = False
+    # Agent đã đưa kết quả tính bằng run_python (finish.results): câu thuần tính toán (xác suất, cộng số) được trả
+    # lời từ đó mà không cần nguồn (live 29/11 RP-4 bị 502 vì không có evidence nào để trích).
+    computed: bool = False
 
 
 @dataclass
@@ -218,6 +221,22 @@ def validate_answer(prepared: Prepared, data: dict) -> Generated:
                 failure = "insufficient_with_citations"
                 raise ValueError("Insufficient answer must not claim sources")
             return Generated(plain_field_names(parsed.answer, lang))
+        if not used and not evidence and prepared.computed and not prepared.hits:
+            # Chỉ dựa vào kết quả Agent đã tính: không trích dẫn, không URL, không lời khuyên riêng.
+            failure = "invalid_computation_answer"
+            if (
+                not parsed.answer.strip()
+                or URL.search(parsed.answer)
+                or parsed.recommendation is not None
+                or (
+                    parsed.limitation is not None
+                    and (URL.search(parsed.limitation) or CITATION.search(parsed.limitation))
+                )
+            ):
+                raise ValueError("A computed answer has no citations, URLs or recommendation")
+            prepared.trace["answer_basis"] = "computation"
+            extras = [parsed.limitation.strip()] if parsed.limitation and parsed.limitation.strip() else []
+            return Generated(plain_field_names("\n\n".join([parsed.answer, *extras]), lang))
         if not used or not used <= set(evidence):
             failure = "citation_evidence_indices"
             # Chỉ metadata giao thức dạng số, không bao giờ nội dung câu trả lời/trích dẫn hay suy luận riêng.
@@ -291,6 +310,7 @@ RETRYABLE_REASONS = {
     "empty_output",
     "insufficient_with_citations",
     "citation_evidence_indices",
+    "invalid_computation_answer",
     "unknown_quote_id",
     "unknown_evidence_index",
     "model_url",

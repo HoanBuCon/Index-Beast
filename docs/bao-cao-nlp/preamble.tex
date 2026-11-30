@@ -18,7 +18,7 @@
 \usepackage{hyperref}
 \hypersetup{
     hidelinks,
-    pdfauthor={Nhóm 4 Hollows - Trần Trọng Hoàn, Nông Hữu Thịnh, Nguyễn Quang Minh, Vũ Ngọc Quý},
+    pdfauthor={Nhóm 07 - Trần Trọng Hoàn, Nông Hữu Thịnh, Nguyễn Quang Minh, Vũ Ngọc Quý},
     pdftitle={\projectTitle},
     pdfsubject={Báo cáo dự án học phần Xử lý ngôn ngữ tự nhiên},
     pdfkeywords={Xử lý ngôn ngữ tự nhiên, RAG, Agentic RAG, LLM, hybrid search, Elden Ring}
@@ -35,6 +35,17 @@
 \usepackage{float}
 \usepackage{pifont}
 \DeclareMathOperator*{\argmax}{arg\,max}
+
+% Không ngắt trang giữa một đoạn văn: đoạn không vừa phần còn lại của trang được đẩy trọn sang trang sau
+% (giữa các đoạn, giữa các mục của danh sách vẫn ngắt được). Đáy trang co giãn tự nhiên.
+\interlinepenalty=10000
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+% Giữ chỗ để tiêu đề không đứng một mình cuối trang và đoạn mã không bị cắt đôi
+% (mỗi đoạn mã có \needspace theo đúng số dòng, đặt ngay trước nó).
+\usepackage{needspace}
 
 % Ghi chú đặt ngay dưới bảng/hình
 \newcommand{\tablenote}[1]{\par\vspace{3pt}{\centering\small #1\par}}
