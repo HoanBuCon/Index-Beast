@@ -42,9 +42,19 @@ Quy trình deploy đầy đủ (lần đầu, rollback, backup): [`production.md
    ls backend/data/chunk_runs  # có s4-wiki-release và s5-origins-addon (cho cảnh nạp dữ liệu)
    ```
 
+   Đang ở nhánh khác (vd. `develop`) thì chuyển về `main` trước buổi quay: `scripts/deploy.sh main`.
    `origin` còn trỏ GitHub thì đổi: `git remote set-url origin https://gitlab.com/hoanbucon/index-beast.git` (repo public, không cần key).
-4. Backup trước để có đường lùi (deploy.sh cũng tự backup PostgreSQL): `scripts/backup.sh daily`.
-5. Terminal: chữ to (≥ 16 pt), nền tối, thu gọn prompt (`PS1='\w$ '`). Ẩn tab trình duyệt có thông tin cá nhân.
+4. Tạo lệnh tắt `dc` (chạy một lần, có hiệu lực cho mọi lần đăng nhập sau). Khi quay chỉ gõ `dc ps`, `dc logs api`, tránh
+   gõ lại cả dòng `docker compose -f ... -f ...` dễ sai chính tả:
+
+   ```bash
+   echo "alias dc='docker compose -f $HOME/Index-Beast/docker-compose.yml -f $HOME/Index-Beast/docker-compose.prod.yml --profile app'" >> ~/.bashrc
+   source ~/.bashrc
+   dc ps        # thấy danh sách container là đúng
+   ```
+
+5. Backup trước để có đường lùi (deploy.sh cũng tự backup PostgreSQL): `scripts/backup.sh daily`.
+6. Terminal: chữ to (≥ 16 pt), nền tối, thu gọn prompt (`PS1='\w$ '`). Ẩn tab trình duyệt có thông tin cá nhân.
 
 ## 3. Kịch bản quay
 
@@ -66,8 +76,7 @@ thay cho CI."
 ```bash
 ssh -i ~/.ssh/indexbeast-prod deploy@27.71.17.100
 cd ~/Index-Beast
-C="docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app"
-$C ps                       # caddy, api, bot, postgres, qdrant, redis đều healthy
+dc ps                       # caddy, api, bot, postgres, qdrant, redis đều healthy
 docker volume ls | grep -i -E "postgres|qdrant|redis|caddy"   # dữ liệu nằm ở đây, deploy không đụng tới
 ```
 
@@ -135,6 +144,6 @@ chạy dần (streaming) và nguồn trích dẫn. Discord: `/ask` trong kênh c
 | `Working tree có thay đổi chưa commit` | `git status --short` trên VPS; đừng sửa tay mã trên VPS. File lạ không cần thì `git stash -u` |
 | `git pull` hỏi mật khẩu hoặc lỗi 404 | `origin` còn trỏ GitHub: xem mục 2 bước 3 |
 | `setfacl` lỗi | File trong `backend/data` do container tạo (uid 10001): `docker run --rm -v "$PWD/backend/data:/d" alpine chown -R $(id -u):$(id -g) /d` rồi chạy lại |
-| api không `healthy` | `$C logs --tail 100 api`; quay về bản trước bằng lệnh rollback deploy.sh in ra |
-| HTTPS lỗi ngay sau deploy | DNS chưa trỏ về IP mới hoặc Caddy đang xin chứng chỉ: `$C logs --tail 50 caddy` |
+| api không `healthy` | `dc logs --tail 100 api`; quay về bản trước bằng lệnh rollback deploy.sh in ra |
+| HTTPS lỗi ngay sau deploy | DNS chưa trỏ về IP mới hoặc Caddy đang xin chứng chỉ: `dc logs --tail 50 caddy` |
 | `ingest-demo.sh` báo thiếu `chunks.jsonl` | Bản chunk chưa có trên máy mới: chép `backend/data/chunk_runs/<bản>` từ máy dev bằng `scp -r` |
