@@ -1,5 +1,6 @@
 # Tài liệu bàn giao (`docs/handover/`)
 
+- [TV1 · Kịch bản quay video mô phỏng deploy, nạp dữ liệu chế độ kiểm tra (03/12/2026)](2026-12-03_s6-tv1_video-deploy.md)
 - [TV1 · Chuyển tạm sang GitLab, kiểm tra trên máy (check-all + hook pre-push) thay CI (23/11/2026)](2026-11-23_s5-tv1_gitlab-ci.md)
 - [TV1 · Đăng nhập bằng Google (OAuth + PKCE, chỉ lưu băm `sub`) (23/11/2026)](2026-11-23_s5-tv1_dang-nhap-google.md)
 - [TV1 · Trang admin: tra cứu trace bằng id hội thoại, khung cuộn, Ctrl+A và sao chép JSON (23/11/2026)](2026-11-23_s5-tv1_admin-trace.md)
