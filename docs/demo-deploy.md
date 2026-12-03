@@ -128,11 +128,13 @@ Không có commit mới thì bước 2 báo `Already up to date` và bước 5 d
 scripts/ingest-demo.sh
 ```
 
-Với mỗi bản chunk (`s4-wiki-release`: 4.164 trang wiki; `s5-origins-addon`: trang bổ sung), script chạy:
+Script chạy đúng các lệnh của lần nạp thật, ở chế độ kiểm tra:
 
-- `ingest.chunk.load_full --validate-only`: đọc chunk, kiểm tra provenance với bản crawl gốc, dừng trước khi ghi PostgreSQL.
-- `ingest index --dry-run`: đọc `chunks.jsonl`, áp chính sách nạp (ngôn ngữ, game scope), báo số chunk sẽ vào Qdrant, dừng trước
-  khi tạo vector.
+- `ingest.chunk.load_full --validate-only` cho `s4-wiki-release` (4.164 trang wiki): đọc chunk, kiểm tra provenance với bản crawl
+  gốc, dừng trước khi ghi PostgreSQL (`"database_writes": 0`).
+- `ingest index --dry-run` cho `s4-wiki-release` và gói bổ sung `s5-origins-addon`: đọc `chunks.jsonl`, áp chính sách nạp (ngôn
+  ngữ, game scope), báo số chunk sẽ vào Qdrant, dừng trước khi tạo vector. Gói bổ sung chỉ vào Qdrant, không vào PostgreSQL
+  (`load_full` chỉ nhận bản chunk đầy đủ).
 
 Cuối cùng in số liệu thật đang phục vụ: số `documents`/`chunks` trong PostgreSQL và số điểm trong collection Qdrant.
 
