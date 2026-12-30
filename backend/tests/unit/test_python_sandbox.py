@@ -56,3 +56,18 @@ def test_unsafe_builtins_are_absent_even_if_named_indirectly():
     with pytest.raises(ValueError):
         check_code("vars()")
     assert "NameError" in run_python("print(hash(1))")["error"]
+
+
+def test_a_bare_underscore_is_allowed_but_other_underscore_names_are_not():
+    ok = run_python("total = 0\nfor _ in range(3):\n    total += 2\nprint(total, (lambda _: _ + 1)(4))")
+    assert ok == {"status": "ok", "output": "6 5\n"}
+    for code in ["_x = 1", "def f(_x): pass", "print(__loader__)", "__builtins__"]:
+        result = run_python(code)
+        assert result["status"] == "error" and "not allowed" in result["error"]
+
+
+def test_math_is_available_without_import_but_stays_locked_down():
+    assert run_python("print(math.ceil(2.1), math.comb(5, 2))")["output"] == "3 10\n"
+    for code in ["import math", "print(math.__loader__)"]:
+        result = run_python(code)
+        assert result["status"] == "error" and "not allowed" in result["error"]
