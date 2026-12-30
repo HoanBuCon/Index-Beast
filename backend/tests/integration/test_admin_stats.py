@@ -38,7 +38,9 @@ async def test_admin_queries_order_titles_and_limits(db_url: str):  # noqa: F811
 
         async with async_sessionmaker(engine)() as session:
             rows = await repo.recent_conversations(session, limit=2)
-            assert [(title, at.tzinfo is not None) for _, title, at in rows] == [(None, True), ("Ranni ở đâu?", True)]
+            titles = [(title, at.tzinfo is not None) for _, title, at, _ in rows]
+            assert titles == [(None, True), ("Ranni ở đâu?", True)]
+            assert [last for *_, last in rows] == [None, answer.id]  # câu trả lời cuối, để admin mở trace
             assert (await repo.recent_conversations(session))[2][1] == "Marika là ai?"  # câu hỏi ĐẦU, không phải cuối
             feedback = await repo.recent_feedback(session)
             assert sorted((f.rating, f.reason) for f in feedback) == [(-1, "sai"), (1, None)]
